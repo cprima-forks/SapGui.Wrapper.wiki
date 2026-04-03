@@ -11,8 +11,14 @@ The pages here are **derivative findings** — analysis, documentation, and obse
 ### [Configuration Reference](Configuration-Reference)
 An analysis of every configurable method parameter in the library — logging, timeouts, retry, popup limits — assembled from reading the source. The upstream library has no dedicated configuration documentation; this page fills that gap and classifies parameters as config candidates.
 
+### [Logon](Logon)
+Documents how the library handles (and does not handle) logon. Covers the two factory methods (`Attach`, `LaunchWithSso`), the credential screen field paths, and the absence of username/password support.
+
 ### [Popup Handling](Popup-Handling)
 Documents the library's built-in popup dismissal as found in the source, with emphasis on the boundary between SAP GUI Scripting windows (`wnd[n]`) and Win32-native dialogs. Contrasts the library's hardcoded heuristics against a configuration-driven approach, illustrated with an annotated INI ruleset drawn from independent field experience.
 
 ### [Session Targeting](Session-Targeting)
 Documents the library's multi-session API — `CreateSession()`, `GetSession()`, `GuiSessionInfo` — and explains the `/o` isolation pattern as a practitioner technique for side-effect-free automation. The pattern itself is not described in the upstream documentation.
+
+### [Fiori Migration: Adapter Pattern Candidates](Fiori-Adapter-Candidates)
+Classifies every public method and property by how well its intent maps to a Fiori (browser-based) automation context. Identifies which parts of the API are candidates for a shared adapter interface and which are SAP GUI Scripting-specific with no Fiori equivalent.
