@@ -139,6 +139,268 @@ The table below compares the approach implemented in SapGui.Wrapper against a co
 
 ---
 
+## Configuration-Driven Rule File: Annotated Example
+
+The INI file below illustrates what a full post-login popup ruleset looks like in practice.
+It is included here as a concrete reference for the configuration-driven column in the contrast table above.
+
+Each section represents one known popup. The section name (`popup.<name>.<locale>`) is the rule key.
+Sections with `exclude=true` are declared but disabled; sections with `source=win32` are routed to OS-level handling rather than SAP Scripting.
+
+```ini
+[defaults]
+; Maximum consecutive no-popup polls before giving up.
+max_quiet_rounds     = 10
+; Milliseconds between polls when no popup is present.
+quiet_poll_ms        = 500
+; What to do when a popup is found but no rule matches: abort | skip
+unknown_popup_policy = abort
+
+[popup.incomplete_name_address.de]
+maturity=observed
+transaction=S000
+window=wnd[1]
+_title=Ihr Name/Adresse ist unvollständig
+title_contains=Ihr Name/Adresse ist unvollst
+text_contains_1=Bitte pflegen Sie Ihre Adressdaten
+message_line_1=wnd[1]/usr/txtGTEXTLINE1
+message_line_2=wnd[1]/usr/txtGTEXTLINE2
+button_continue=wnd[1]/usr/btnGOPTION1
+button_ok=wnd[1]/tbar[0]/btn[0]
+button_close=wnd[1]/tbar[0]/btn[12]
+policy=continue
+action_press=wnd[1]/usr/btnGOPTION1
+normalize_transaction=SU3
+normalize_command=/n
+
+[popup.incomplete_name_address.en]
+exclude=true
+
+[popup.copyright_notice.de]
+maturity=observed
+transaction=S000
+window=wnd[1]
+title=Copyright
+text_contains_1=Copyright(c) SAP AG
+message_line_1=wnd[1]/usr/lbl[0,6]
+message_line_2=wnd[1]/usr/lbl[0,7]
+button_ok=wnd[1]/tbar[0]/btn[0]
+button_close=wnd[1]/tbar[0]/btn[12]
+policy=continue
+action_press=wnd[1]/tbar[0]/btn[0]
+
+[popup.copyright_notice.en]
+exclude=true
+
+[popup.last_logon_information.de]
+maturity=observed
+transaction=S000
+window=wnd[1]
+title=Anmeldeinformation
+text_contains_1=Ihre letzte Anmeldung erfolgte am
+message_line_1=wnd[1]/usr/txtSPOP-TEXTLINE1
+message_line_2=wnd[1]/usr/txtSPOP-TEXTLINE2
+button_continue=wnd[1]/usr/btnSPOP-OPTION1
+button_ok=wnd[1]/tbar[0]/btn[0]
+button_close=wnd[1]/tbar[0]/btn[12]
+policy=continue
+action_press=wnd[1]/usr/btnSPOP-OPTION1
+
+[popup.last_logon_information.en]
+exclude=true
+
+[popup.logout_confirmation.de]
+maturity=observed
+transaction=S000
+window=wnd[1]
+title_contains=Abmelden
+text_contains_1=Nicht gesicherte Daten werden verlorengehen.
+text_contains_2=chten Sie sich abmelden
+message_line_1=wnd[1]/usr/txtSPOP-TEXTLINE1
+message_line_2=wnd[1]/usr/txtSPOP-TEXTLINE2
+button_yes=wnd[1]/usr/btnSPOP-OPTION1
+button_no=wnd[1]/usr/btnSPOP-OPTION2
+button_ok=wnd[1]/tbar[0]/btn[0]
+button_close=wnd[1]/tbar[0]/btn[12]
+policy=abort
+action_press=wnd[1]/usr/btnSPOP-OPTION2
+
+[popup.logout_confirmation.en]
+exclude=true
+
+[popup.multiple_logon.de]
+maturity=observed
+transaction=S000
+window=wnd[1]
+
+title_contains=Mehrfach
+text_contains_1=bereits angemeldet
+text_contains_2=mehrmalige Anmeldung
+
+message_line_1=wnd[1]/usr/txtMULTI_LOGON_TEXT
+
+radio_continue_without_terminating=wnd[1]/usr/radMULTI_LOGON_OPT2
+radio_terminate_existing=wnd[1]/usr/radMULTI_LOGON_OPT1
+radio_abort_login=wnd[1]/usr/radMULTI_LOGON_OPT3
+
+button_ok=wnd[1]/tbar[0]/btn[0]
+button_close=wnd[1]/tbar[0]/btn[12]
+
+policy=abort_login
+
+[popup.multiple_logon.en]
+exclude=true
+
+; Password change dialog.
+; Title is just "SAP" — too broad for text/title alone.
+; detect_element pins the match to the presence of the new-password field.
+; action_type=signal: the script does NOT type a new password. It emits
+; RESULT=SIGNAL|TYPE=password_change_required to stdout and stops. The
+; calling process is responsible for the actual password change.
+[popup.password_change]
+maturity=observed
+title_contains=sap
+detect_element=wnd[1]/usr/pwdRSYST-NCODE
+action_type=signal
+signal_type=password_change_required
+sleep_ms=0
+
+; ---------------------------------------------------------------------------
+; Popups present in the UiPath SAP Navigate library but previously missing
+; from this registry. All five are reachable via session.findById (SAP
+; Scripting COM). Win32 ctrlid-only popups (connection error, scripting
+; allow prompt, GuiXT) are pre-session and cannot be reached here.
+; ---------------------------------------------------------------------------
+
+; Information popup — SAP dismisses it automatically on many systems.
+; action_type=log_only: collect the body text, emit it to the result, no click.
+; If your system requires a click to dismiss, change action_type to continue
+; and set action_press=wnd[1]/tbar[0]/btn[0].
+[popup.information.de]
+maturity=observed
+title_contains=information
+action_type=log_only
+sleep_ms=200
+
+[popup.information.en]
+exclude=true
+
+; System messages broadcast (EN)
+[popup.system_messages.en]
+maturity=observed
+title_contains=system messages
+action_press=wnd[1]/tbar[0]/btn[12]
+policy=continue
+sleep_ms=300
+
+; System messages broadcast (DE)
+[popup.system_messages.de]
+maturity=observed
+title_contains=systemnachrichten
+action_press=wnd[1]/tbar[0]/btn[12]
+policy=continue
+sleep_ms=300
+
+; Last logon date/time notification (DE)
+; Button SPOP-OPTION1 = "Continue" (confirm the information).
+[popup.last_logon_date.de]
+maturity=observed
+title_contains=anmeldung am sap system
+action_press=wnd[1]/tbar[0]/btn[0]
+policy=continue
+sleep_ms=300
+
+[popup.last_logon_date.en]
+exclude=true
+
+; Incoming document notification
+[popup.incoming_documents.de]
+maturity=observed
+title_contains=info on incoming
+action_press=wnd[1]/tbar[0]/btn[0]
+policy=continue
+sleep_ms=300
+
+[popup.incoming_documents.en]
+exclude=true
+
+; Generic SAP error popup.
+; UiPath addresses this with Win32 ctrlid='1'. Via SAP Scripting the same
+; OK button is reachable as wnd[1]/tbar[0]/btn[0]. PressIfExists fails
+; safely if the path differs on a specific SAP version.
+[popup.error_generic.de]
+maturity=observed
+title_contains=fehler
+action_press=wnd[1]/tbar[0]/btn[0]
+policy=continue
+sleep_ms=300
+
+[popup.error_generic.en]
+maturity=observed
+title_contains=error
+; Exclude from auto-match: title 'error' is too broad — let the catch-all
+; handle it, or narrow with text_contains_1 for your specific errors.
+exclude=true
+
+; ---------------------------------------------------------------------------
+; Win32-native popups — not reachable via SAP scripting COM.
+; These are dialogs raised by saplogon.exe / sapgui.exe outside of any
+; session (e.g. session-timeout, scripting-not-enabled prompts).
+;
+; source=win32   routes the section to FindMatchingWin32Rule / ExecuteWin32Rule
+;                and skips it in the SAP scripting dispatch (FindMatchingRule).
+; title_contains matched via WScript.Shell.AppActivate (substring, case-insensitive
+;                on most Windows versions). AppActivate also brings the window to
+;                the foreground, so SendKeys lands on the right target.
+; action_key     SendKeys string to dismiss: {ENTER}, %{F4}, etc.
+; sleep_ms       post-action pause (same semantics as SAP sections).
+;
+; Use Dump-SapWindow.ps1 to capture exact window titles from a live session,
+; then update title_contains below and change maturity to observed.
+; Set exclude=true to disable a section without removing it.
+; ---------------------------------------------------------------------------
+
+[popup.session_timeout.win32]
+source=win32
+maturity=suspected
+; SAP GUI is too broad — AppActivate would match any window whose title
+; contains this substring, including the main SAP GUI frame.
+; Use Dump-SapWindow.ps1 to capture the exact timeout dialog title,
+; replace title_contains below, and remove the exclude line.
+exclude=true
+title_contains=SAP GUI
+action_key={ENTER}
+sleep_ms=300
+
+[popup.session_timeout_logon.win32]
+source=win32
+maturity=suspected
+; SAP Logon is too broad for the same reason.
+; Confirm the exact title against a live timeout event, then remove exclude.
+exclude=true
+title_contains=SAP Logon
+action_key={ENTER}
+sleep_ms=300
+```
+
+### Key fields
+
+| Field | Applies to | Meaning |
+|-------|-----------|---------|
+| `maturity` | all | `observed` = confirmed on a live system; `suspected` = not yet verified |
+| `exclude` | all | `true` = section present but disabled |
+| `source` | win32 only | Routes section to OS-level handling; SAP Scripting dispatch ignores it |
+| `title_contains` | all | Case-insensitive substring match against the window title |
+| `text_contains_1/2` | SAP | AND-conditions against recursive body text |
+| `detect_element` | SAP | SAP component path that must exist for the rule to match |
+| `action_type` | SAP | `signal` = stop and notify caller; `log_only` = collect text, no action |
+| `action_press` | SAP | SAP component path to press for dismissal |
+| `action_key` | win32 | `SendKeys` string (e.g. `{ENTER}`, `%{F4}`) |
+| `policy` | SAP | `continue` = loop continues; `abort` / `abort_login` = loop stops |
+| `sleep_ms` | all | Post-action pause before re-checking |
+
+---
+
 ## Usage Example
 
 ```csharp
