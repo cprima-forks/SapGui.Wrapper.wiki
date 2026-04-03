@@ -1,16 +1,18 @@
-# SapGui.Wrapper Wiki
+# SapGui.Wrapper — Fork Notes
 
-A strongly-typed .NET wrapper around the SAP GUI Scripting COM API, designed for use in UiPath Coded Workflows and other .NET automation contexts. Targets `net461` and `net6.0-windows`.
+This wiki belongs to a personal fork of [alexrivax/SapGui.Wrapper](https://github.com/alexrivax/SapGui.Wrapper), a strongly-typed .NET wrapper around the SAP GUI Scripting COM API for use in UiPath Coded Workflows and other .NET automation contexts.
+
+The pages here are **derivative findings** — analysis, documentation, and observations produced while exploring the upstream library from the perspective of a practitioner. They are not official documentation and do not represent the upstream author's intent.
 
 ---
 
 ## Pages
 
 ### [Configuration Reference](Configuration-Reference)
-Every configurable method parameter in the library — logging, timeouts, retry, popup limits — collected in one place. Includes a classification of parameters as config candidates and a hypothetical `SapGuiOptions` shape.
+An analysis of every configurable method parameter in the library — logging, timeouts, retry, popup limits — assembled from reading the source. The upstream library has no dedicated configuration documentation; this page fills that gap and classifies parameters as config candidates.
 
 ### [Popup Handling](Popup-Handling)
-How the library detects and dismisses SAP GUI post-login popups. Explains the fundamental boundary between SAP GUI Scripting windows (`wnd[n]`) and Win32-native dialogs, documents the built-in heuristic dispatch, and contrasts it with a configuration-driven approach including an annotated INI ruleset.
+Documents the library's built-in popup dismissal as found in the source, with emphasis on the boundary between SAP GUI Scripting windows (`wnd[n]`) and Win32-native dialogs. Contrasts the library's hardcoded heuristics against a configuration-driven approach, illustrated with an annotated INI ruleset drawn from independent field experience.
 
 ### [Session Targeting](Session-Targeting)
-How to create and address individual sessions. Covers the `/o` isolation pattern, the session object model, `CreateSession()`, `GetSession()`, session identification via `GuiSessionInfo`, and a complete isolated automation example.
+Documents the library's multi-session API — `CreateSession()`, `GetSession()`, `GuiSessionInfo` — and explains the `/o` isolation pattern as a practitioner technique for side-effect-free automation. The pattern itself is not described in the upstream documentation.
